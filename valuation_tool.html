@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Equity Valuation Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f14;
+  --surface: #13161e;
+  --card: #181c26;
+  --border: #252a38;
+  --border2: #2e3548;
+  --text: #e2e8f4;
+  --muted: #7880a0;
+  --dim: #404764;
+  --accent: #4e8cff;
+  --accent-bg: #0f1f44;
+  --green: #22c987;
+  --green-bg: #0a2e1e;
+  --amber: #f0a623;
+  --amber-bg: #2e1e04;
+  --red: #f05b5b;
+  --red-bg: #2e0e0e;
+  --purple: #a78bfa;
+  --teal: #34d399;
+  --coral: #fb923c;
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  min-height: 100vh;
+  padding: 20px;
+}
+.mono { font-family: 'DM Mono', monospace; }
+h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+
+/* TOP BAR */
+.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 18px; padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.topbar-left { display: flex; align-items: baseline; gap: 10px; }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.company-name {
+  font-size: 18px; font-weight: 600; background: transparent;
+  border: none; color: var(--text); outline: none; width: 180px;
+  font-family: 'DM Sans', sans-serif;
+}
+.ticker-input {
+  font-size: 12px; background: transparent; border: none;
+  color: var(--muted); outline: none; width: 60px;
+  font-family: 'DM Mono', monospace;
+}
+.cmp-wrap {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 5px 10px;
+}
+.cmp-wrap label { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.cmp-wrap input {
+  background: transparent; border: none; color: var(--text);
+  font-size: 13px; font-weight: 500; font-family: 'DM Mono', monospace;
+  width: 80px; outline: none; text-align: right;
+}
+select {
+  background: var(--card); border: 1px solid var(--border2); color: var(--text);
+  font-size: 12px; padding: 5px 8px; border-radius: var(--radius);
+  font-family: 'DM Sans', sans-serif; outline: none; cursor: pointer;
+}
+.print-btn {
+  background: transparent; border: 1px solid var(--border2); color: var(--muted);
+  font-size: 11px; padding: 5px 12px; border-radius: var(--radius);
+  cursor: pointer; font-family: 'DM Mono', monospace; transition: all .15s;
+}
+.print-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* NAV */
+.nav {
+  display: flex; gap: 2px; margin-bottom: 18px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 4px; width: fit-content;
+}
+.nav button {
+  padding: 6px 18px; font-size: 12px; font-weight: 500;
+  border-radius: 8px; border: none; background: transparent;
+  color: var(--muted); cursor: pointer; transition: all .15s;
+  font-family: 'DM Sans', sans-serif;
+}
+.nav button.active {
+  background: var(--card); color: var(--text);
+  border: 1px solid var(--border2);
+}
+
+/* PAGES */
+.page { display: none; }
+.page.active { display: block; }
+
+/* LAYOUT */
+.layout { display: grid; grid-template-columns: 280px 1fr; gap: 14px; }
+@media (max-width: 750px) { .layout { grid-template-columns: 1fr; } }
+.col { display: flex; flex-direction: column; gap: 12px; }
+
+/* CARDS */
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 16px;
+}
+.card-title {
+  font-size: 10px; font-weight: 600; color: var(--dim);
+  text-transform: uppercase; letter-spacing: .1em;
+  margin-bottom: 14px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-family: 'DM Mono', monospace;
+}
+
+/* FIELDS */
+.field { margin-bottom: 10px; }
+.field:last-child { margin-bottom: 0; }
+.field label {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; color: var(--muted); margin-bottom: 4px;
+}
+.field label .val {
+  font-family: 'DM Mono', monospace; font-size: 11px;
+  color: var(--accent); font-weight: 500;
+}
+input[type=range] {
+  -webkit-appearance: none; width: 100%; height: 2px;
+  background: var(--border2); border-radius: 1px; cursor: pointer; outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px;
+  border-radius: 50%; background: var(--accent);
+  border: 2px solid var(--bg); cursor: pointer;
+}
+input[type=range]::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--bg); cursor: pointer;
+}
+.num-input {
+  width: 100%; background: var(--surface); border: 1px solid var(--border2);
+  color: var(--text); font-size: 12px; padding: 6px 10px;
+  border-radius: var(--radius); outline: none; font-family: 'DM Mono', monospace;
+  transition: border-color .15s;
+}
+.num-input:focus { border-color: var(--accent); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* METRIC CARDS */
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.mcard {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 10px 12px;
+}
+.mcard .lbl { font-size: 10px; color: var(--dim); letter-spacing: .05em; margin-bottom: 4px; font-family: 'DM Mono', monospace; }
+.mcard .val { font-size: 16px; font-weight: 600; font-family: 'DM Mono', monospace; }
+.green { color: var(--green); }
+.amber { color: var(--amber); }
+.red { color: var(--red); }
+
+/* TABLE */
+.tbl-wrap { overflow-x: auto; }
+table.tbl {
+  width: 100%; border-collapse: collapse; font-size: 11px;
+  font-family: 'DM Mono', monospace;
+}
+.tbl th {
+  text-align: right; padding: 5px 8px; color: var(--dim);
+  border-bottom: 1px solid var(--border); font-weight: 500;
+  font-size: 10px; letter-spacing: .05em; white-space: nowrap;
+}
+.tbl th:first-child { text-align: left; }
+.tbl td {
+  text-align: right; padding: 5px 8px;
+  border-bottom: 1px solid var(--border); color: var(--muted);
+}
+.tbl td:first-child { text-align: left; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 12px; }
+.tbl tr.hi td { font-weight: 600; color: var(--text); border-top: 1px solid var(--border2); }
+.tbl tr.hi td:first-child { color: var(--accent); }
+
+/* VERDICT */
+.verdict {
+  display: inline-block; padding: 4px 12px; border-radius: var(--radius);
+  font-size: 12px; font-weight: 600; font-family: 'DM Mono', monospace;
+}
+.verdict.under { background: var(--green-bg); color: var(--green); border: 1px solid var(--green); }
+.verdict.fair { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber); }
+.verdict.over { background: var(--red-bg); color: var(--red); border: 1px solid var(--red); }
+
+/* HEAT */
+.heat-wrap { overflow-x: auto; margin-bottom: 20px; }
+table.heat {
+  border-collapse: separate; border-spacing: 3px;
+  font-size: 11px; font-family: 'DM Mono', monospace;
+}
+.heat th {
+  padding: 5px 8px; color: var(--dim); font-weight: 500;
+  text-align: center; font-size: 10px; white-space: nowrap;
+}
+.heat th:first-child { text-align: left; }
+.heat td {
+  padding: 6px 10px; text-align: center; border-radius: 4px;
+  font-weight: 600; font-size: 11px; min-width: 76px; white-space: nowrap;
+}
+
+/* RELATIVE TABLE */
+.rel-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+
+/* SECTION LABEL */
+.sec-lbl {
+  font-size: 10px; font-weight: 600; color: var(--dim);
+  text-transform: uppercase; letter-spacing: .1em;
+  margin: 14px 0 8px; font-family: 'DM Mono', monospace;
+}
+
+/* CHART */
+.chart-wrap { position: relative; width: 100%; }
+
+@media print {
+  body { background: #fff; color: #000; padding: 10px; }
+  .card { background: #f9f9f9; border: 1px solid #ddd; }
+  .print-btn, .nav { display: none; }
+  .page { display: block !important; margin-bottom: 30px; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <input class="company-name" id="cname" value="Infosys Ltd" />
+    <input class="ticker-input" id="ticker" value="INFY" />
+  </div>
+  <div class="topbar-right">
+    <div class="cmp-wrap">
+      <label>CMP</label>
+      <input type="number" id="cmp" value="1800" oninput="calcAll()">
+    </div>
+    <select id="curr" onchange="calcAll()">
+      <option value="₹">₹ INR</option>
+      <option value="$">$ USD</option>
+    </select>
+    <button class="print-btn" onclick="window.print()">Export PDF</button>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="active" onclick="showPage('dcf',this)">DCF</button>
+  <button onclick="showPage('rel',this)">Relative</button>
+  <button onclick="showPage('sens',this)">Sensitivity</button>
+  <button onclick="showPage('ff',this)">Football field</button>
+</div>
+
+<!-- ═══════════════════ DCF ═══════════════════ -->
+<div id="page-dcf" class="page active">
+  <div class="layout">
+    <div class="col">
+      <div class="card">
+        <div class="card-title">Revenue &amp; growth</div>
+        <div class="field">
+          <label>Revenue (Cr) <span class="val" id="rev-v">1,47,000</span></label>
+          <input class="num-input" type="number" id="revenue" value="147000" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>Growth Y1–3 % <span class="val" id="g1-v">12.0%</span></label>
+          <input type="range" min="0" max="50" step="0.5" value="12" id="g1" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>Growth Y4–5 % <span class="val" id="g2-v">8.0%</span></label>
+          <input type="range" min="0" max="50" step="0.5" value="8" id="g2" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>EBIT margin % <span class="val" id="ebitm-v">25.0%</span></label>
+          <input type="range" min="0" max="40" step="0.5" value="25" id="ebitm" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>Tax rate % <span class="val" id="taxr-v">25.0%</span></label>
+          <input type="range" min="0" max="50" step="0.5" value="25" id="taxr" oninput="calcAll()">
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Cash flow &amp; capital</div>
+        <div class="field">
+          <label>D&amp;A % of revenue <span class="val" id="da-v">3.0%</span></label>
+          <input type="range" min="0" max="15" step="0.5" value="3" id="da" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>CapEx % of revenue <span class="val" id="capex-v">4.0%</span></label>
+          <input type="range" min="0" max="20" step="0.5" value="4" id="capex" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>Δ NWC % of revenue <span class="val" id="nwc-v">1.0%</span></label>
+          <input type="range" min="-5" max="10" step="0.5" value="1" id="nwc" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>WACC % <span class="val" id="wacc-v">11.0%</span></label>
+          <input type="range" min="5" max="20" step="0.5" value="11" id="wacc" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>Terminal growth % <span class="val" id="tgr-v">3.0%</span></label>
+          <input type="range" min="1" max="5" step="0.25" value="3" id="tgr" oninput="calcAll()">
+        </div>
+        <div class="row2" style="margin-top:8px">
+          <div class="field">
+            <label>Net debt (Cr)</label>
+            <input class="num-input" type="number" id="netdebt" value="0" oninput="calcAll()">
+          </div>
+          <div class="field">
+            <label>Shares out. (Cr)</label>
+            <input class="num-input" type="number" id="shares" value="414" oninput="calcAll()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="card-title">Valuation summary</div>
+        <div class="metrics" id="dcf-summary"></div>
+        <div class="sec-lbl">5-year free cash flow projection</div>
+        <div class="tbl-wrap"><table class="tbl" id="fcf-tbl"></table></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ RELATIVE ═══════════════════ -->
+<div id="page-rel" class="page">
+  <div class="layout">
+    <div class="col">
+      <div class="card">
+        <div class="card-title">Company metrics</div>
+        <div class="field">
+          <label>EPS — trailing (₹/$)</label>
+          <input class="num-input" type="number" id="eps" value="65" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>Book value per share</label>
+          <input class="num-input" type="number" id="bvps" value="280" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>Revenue per share</label>
+          <input class="num-input" type="number" id="revps" value="355" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>EBITDA (Cr)</label>
+          <input class="num-input" type="number" id="ebitda" value="42000" oninput="calcAll()">
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Peer / sector multiples</div>
+        <div class="field">
+          <label>Sector P/E <span class="val" id="spe-v">28×</span></label>
+          <input type="range" min="5" max="80" step="1" value="28" id="spe" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>Sector P/B <span class="val" id="spb-v">5.0×</span></label>
+          <input type="range" min="0.5" max="20" step="0.5" value="5" id="spb" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>Sector EV/EBITDA <span class="val" id="sev-v">18.0×</span></label>
+          <input type="range" min="3" max="40" step="0.5" value="18" id="sev" oninput="calcAll()">
+        </div>
+        <div class="field">
+          <label>Sector P/S <span class="val" id="sps-v">4.0×</span></label>
+          <input type="range" min="0.5" max="15" step="0.5" value="4" id="sps" oninput="calcAll()">
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="card-title">Implied values vs CMP</div>
+        <div id="rel-out"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SENSITIVITY ═══════════════════ -->
+<div id="page-sens" class="page">
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-title">WACC × Terminal growth rate — intrinsic value per share</div>
+    <div class="heat-wrap"><table class="heat" id="heat1-tbl"></table></div>
+  </div>
+  <div class="card">
+    <div class="card-title">EBIT margin × Revenue growth Y1–3 — intrinsic value per share</div>
+    <div class="heat-wrap"><table class="heat" id="heat2-tbl"></table></div>
+  </div>
+</div>
+
+<!-- ═══════════════════ FOOTBALL FIELD ═══════════════════ -->
+<div id="page-ff" class="page">
+  <div class="card">
+    <div class="card-title">Football field — valuation range by methodology</div>
+    <div class="chart-wrap" style="height:320px"><canvas id="ff-chart" role="img" aria-label="Football field chart showing valuation ranges across DCF, P/E, P/B, EV/EBITDA and P/S methodologies">Football field valuation ranges.</canvas></div>
+    <div id="ff-legend" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:12px;color:var(--muted);font-family:'DM Mono',monospace"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+let ffChart = null;
+const cur = () => document.getElementById('curr').value;
+const v = id => parseFloat(document.getElementById(id).value) || 0;
+const pct = x => `${parseFloat(x).toFixed(1)}%`;
+const fmtN = n => Math.abs(n) >= 100000 ? `${(n/100000).toFixed(1)}L` : Math.round(n).toLocaleString('en-IN');
+const fmtS = n => `${cur()}${Math.round(n).toLocaleString('en-IN')}`;
+
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function dcfCalc(adj) {
+  const rev = v('revenue'), g1 = v('g1')/100*adj, g2 = v('g2')/100*adj;
+  const em = v('ebitm')/100*adj, tr = v('taxr')/100;
+  const da = v('da')/100, cx = v('capex')/100, nw = v('nwc')/100;
+  const wc = v('wacc')/100, tg = v('tgr')/100;
+  let revs = [rev], fcfs = [], ebits = [], nopats = [], das = [], capexs = [], nwcs = [];
+  for (let i = 1; i <= 5; i++) revs.push(revs[i-1] * (1 + (i <= 3 ? g1 : g2)));
+  let pv = 0;
+  for (let i = 1; i <= 5; i++) {
+    const r = revs[i], ebit = r*em, nopat = ebit*(1-tr);
+    const d = r*da, c = r*cx, n = r*nw, fcf = nopat+d-c-n;
+    pv += fcf / Math.pow(1+wc, i);
+    fcfs.push(fcf); ebits.push(ebit); nopats.push(nopat);
+    das.push(d); capexs.push(c); nwcs.push(n);
+  }
+  const tv = fcfs[4]*(1+tg)/(wc-tg), pvTV = tv/Math.pow(1+wc,5);
+  const ev = pv+pvTV, eq = ev-v('netdebt'), sh = v('shares');
+  return { revs, fcfs, ebits, nopats, das, capexs, nwcs, pvSum: pv, pvTV, ev, eq, ivps: sh>0 ? eq/sh : 0 };
+}
+
+function heatCell(wPct, tPct) {
+  const w = wPct/100, t = tPct/100;
+  if (w <= t) return null;
+  const rev=v('revenue'), g1=v('g1')/100, g2=v('g2')/100;
+  const em=v('ebitm')/100, tr=v('taxr')/100, da=v('da')/100, cx=v('capex')/100, nw=v('nwc')/100;
+  let revs=[rev]; for (let i=1;i<=5;i++) revs.push(revs[i-1]*(1+(i<=3?g1:g2)));
+  let pv=0, lastFCF=0;
+  for (let i=1;i<=5;i++) { const fcf=revs[i]*(em*(1-tr)+da-cx-nw); pv+=fcf/Math.pow(1+w,i); lastFCF=fcf; }
+  const tv=lastFCF*(1+t)/(w-t), pvTV=tv/Math.pow(1+w,5);
+  const eq=(pv+pvTV)-v('netdebt');
+  return v('shares')>0 ? eq/v('shares') : null;
+}
+
+function heat2Cell(emPct, g1Pct) {
+  const em=emPct/100, g1=g1Pct/100, g2=v('g2')/100;
+  const tr=v('taxr')/100, da=v('da')/100, cx=v('capex')/100, nw=v('nwc')/100;
+  const wc=v('wacc')/100, tg=v('tgr')/100;
+  if (wc <= tg) return null;
+  const rev=v('revenue');
+  let revs=[rev]; for (let i=1;i<=5;i++) revs.push(revs[i-1]*(1+(i<=3?g1:g2)));
+  let pv=0, lastFCF=0;
+  for (let i=1;i<=5;i++) { const fcf=revs[i]*(em*(1-tr)+da-cx-nw); pv+=fcf/Math.pow(1+wc,i); lastFCF=fcf; }
+  const tv=lastFCF*(1+tg)/(wc-tg), pvTV=tv/Math.pow(1+wc,5);
+  const eq=(pv+pvTV)-v('netdebt');
+  return v('shares')>0 ? eq/v('shares') : null;
+}
+
+function heatStyle(val, mn, mx) {
+  if (val == null) return 'background:#13161e;color:#404764';
+  const t = (val-mn)/(mx-mn||1);
+  const r = Math.round(215 - t*145), g = Math.round(75 + t*130), b = 80;
+  const tr2 = Math.round(r*0.45), tg2 = Math.round(g*0.45), tb2 = Math.round(b*0.45);
+  return `background:rgba(${r},${g},${b},0.18);color:rgb(${r},${g},${b})`;
+}
+
+function buildHeat(tableId, rows, cols, cellFn, rowLabel, colLabel) {
+  let cells = [];
+  for (let r of rows) { let row=[]; for (let c of cols) row.push(cellFn(r,c)); cells.push(row); }
+  const all = cells.flat().filter(x=>x!=null);
+  if (!all.length) return;
+  const mn = Math.min(...all), mx = Math.max(...all);
+  let h = `<thead><tr><th style="text-align:left;color:var(--dim)">${rowLabel}</th>`;
+  cols.forEach(c => h += `<th>${c.toFixed(1)}%</th>`);
+  h += '</tr></thead><tbody>';
+  cells.forEach((row,ri) => {
+    h += `<tr><td style="font-weight:500;padding:5px 10px;color:var(--muted)">${rows[ri].toFixed(1)}%</td>`;
+    row.forEach(val => h += `<td style="${heatStyle(val,mn,mx)}">${val!=null ? fmtS(Math.round(val)) : 'N/A'}</td>`);
+    h += '</tr>';
+  });
+  document.getElementById(tableId).innerHTML = h + '</tbody>';
+}
+
+function renderFF(ranges) {
+  if (ffChart) { ffChart.destroy(); ffChart = null; }
+  const labels = ranges.map(r => r.label);
+  const barColors = ['#4e8cff','#22c987','#f0a623','#f05b5b','#a78bfa'];
+  const cmp = v('cmp');
+
+  ffChart = new Chart(document.getElementById('ff-chart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'offset',
+          data: ranges.map(r => r.lo),
+          backgroundColor: 'rgba(0,0,0,0)',
+          borderWidth: 0,
+          barPercentage: 0.5
+        },
+        {
+          label: 'range',
+          data: ranges.map(r => r.hi - r.lo),
+          backgroundColor: barColors.map(c => c + '55'),
+          borderColor: barColors,
+          borderWidth: 2,
+          barPercentage: 0.5
+        }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              if (ctx.datasetIndex === 0) return null;
+              const i = ctx.dataIndex;
+              return `${ranges[i].label}: ${cur()}${Math.round(ranges[i].lo).toLocaleString()} – ${cur()}${Math.round(ranges[i].hi).toLocaleString()}`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          stacked: true,
+          ticks: { callback: val => `${cur()}${Math.round(val).toLocaleString()}`, color: '#7880a0', font: { size: 11, family: 'DM Mono' } },
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          border: { color: '#252a38' }
+        },
+        y: {
+          stacked: true,
+          ticks: { color: '#7880a0', font: { size: 12, family: 'DM Sans' } },
+          grid: { display: false },
+          border: { color: '#252a38' }
+        }
+      }
+    },
+    plugins: [{
+      id: 'cmp-line',
+      afterDraw(chart) {
+        const { ctx, scales: { x, y } } = chart;
+        const xPos = x.getPixelForValue(cmp);
+        if (xPos < x.left || xPos > x.right) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(xPos, y.top - 8);
+        ctx.lineTo(xPos, y.bottom + 8);
+        ctx.strokeStyle = '#f05b5b';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#f05b5b';
+        ctx.font = '500 11px DM Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`CMP ${cur()}${Math.round(cmp).toLocaleString()}`, xPos, y.top - 12);
+        ctx.restore();
+      }
+    }]
+  });
+
+  document.getElementById('ff-legend').innerHTML = ranges.map((r, i) =>
+    `<span style="display:flex;align-items:center;gap:5px">
+      <span style="width:12px;height:12px;border-radius:2px;background:${barColors[i]}55;border:1.5px solid ${barColors[i]}"></span>
+      ${r.label}: ${cur()}${Math.round(r.lo).toLocaleString()}–${cur()}${Math.round(r.hi).toLocaleString()}
+    </span>`
+  ).join('');
+}
+
+function calcAll() {
+  const c = cur();
+  document.getElementById('rev-v').textContent = fmtN(v('revenue'));
+  document.getElementById('g1-v').textContent = pct(v('g1'));
+  document.getElementById('g2-v').textContent = pct(v('g2'));
+  document.getElementById('ebitm-v').textContent = pct(v('ebitm'));
+  document.getElementById('taxr-v').textContent = pct(v('taxr'));
+  document.getElementById('da-v').textContent = pct(v('da'));
+  document.getElementById('capex-v').textContent = pct(v('capex'));
+  document.getElementById('nwc-v').textContent = pct(v('nwc'));
+  document.getElementById('wacc-v').textContent = pct(v('wacc'));
+  document.getElementById('tgr-v').textContent = pct(v('tgr'));
+  document.getElementById('spe-v').textContent = v('spe').toFixed(0) + '×';
+  document.getElementById('spb-v').textContent = v('spb').toFixed(1) + '×';
+  document.getElementById('sev-v').textContent = v('sev').toFixed(1) + '×';
+  document.getElementById('sps-v').textContent = v('sps').toFixed(1) + '×';
+
+  // DCF
+  const base = dcfCalc(1), bull = dcfCalc(1.15), bear = dcfCalc(0.85);
+  const cmp = v('cmp'), iv = base.ivps;
+  const ratio = cmp > 0 ? iv/cmp : 1;
+  const diffPct = ((iv/cmp - 1)*100).toFixed(1);
+  let vClass = 'fair', vText = `Fair value (${diffPct}%)`;
+  if (ratio > 1.15) { vClass = 'under'; vText = `Undervalued +${diffPct}%`; }
+  else if (ratio < 0.85) { vClass = 'over'; vText = `Overvalued ${diffPct}%`; }
+
+  document.getElementById('dcf-summary').innerHTML = `
+    <div class="mcard"><div class="lbl">Intrinsic value/share</div><div class="val ${vClass==='under'?'green':vClass==='over'?'red':'amber'}">${fmtS(Math.round(iv))}</div></div>
+    <div class="mcard"><div class="lbl">Enterprise value</div><div class="val">${c}${fmtN(base.ev)} Cr</div></div>
+    <div class="mcard"><div class="lbl">Equity value</div><div class="val">${c}${fmtN(base.eq)} Cr</div></div>
+    <div class="mcard"><div class="lbl">PV of FCFs</div><div class="val">${c}${fmtN(base.pvSum)} Cr</div></div>
+    <div class="mcard"><div class="lbl">PV terminal value</div><div class="val">${c}${fmtN(base.pvTV)} Cr</div></div>
+    <div class="mcard"><div class="lbl">Verdict</div><div class="val" style="font-size:13px"><span class="verdict ${vClass}">${vText}</span></div></div>
+  `;
+
+  const yrs = ['Y1','Y2','Y3','Y4','Y5'];
+  const rows = [
+    ['Revenue', base.revs.slice(1)],
+    ['EBIT', base.ebits],
+    ['NOPAT', base.nopats],
+    ['+ D&A', base.das],
+    ['− CapEx', base.capexs],
+    ['− Δ NWC', base.nwcs],
+    ['Free cash flow', base.fcfs]
+  ];
+  let th = `<thead><tr><th>Metric (${c} Cr)</th>${yrs.map(y=>`<th>${y}</th>`).join('')}</tr></thead>`;
+  let tb = '<tbody>' + rows.map((r,i) =>
+    `<tr${i===6?' class="hi"':''}><td>${r[0]}</td>${r[1].map(val=>`<td>${fmtN(val)}</td>`).join('')}</tr>`
+  ).join('') + '</tbody>';
+  document.getElementById('fcf-tbl').innerHTML = th + tb;
+
+  // Relative
+  const eps=v('eps'), bvps=v('bvps'), revps=v('revps'), ebitda=v('ebitda'), sh=v('shares');
+  const peIV = eps * v('spe');
+  const pbIV = bvps * v('spb');
+  const psIV = revps * v('sps');
+  const evEq = ebitda * v('sev') - v('netdebt');
+  const evIV = sh > 0 ? evEq/sh : 0;
+
+  const relMethods = [
+    { name:'P/E', mult:`${v('spe').toFixed(0)}×`, iv: eps>0 ? peIV : null },
+    { name:'P/B', mult:`${v('spb').toFixed(1)}×`, iv: pbIV },
+    { name:'EV/EBITDA', mult:`${v('sev').toFixed(1)}×`, iv: evIV>0 ? evIV : null },
+    { name:'P/S', mult:`${v('sps').toFixed(1)}×`, iv: psIV }
+  ];
+  let relHtml = `<table class="tbl" style="width:100%">
+    <thead><tr><th>Method</th><th>Multiple</th><th>Implied IV/share</th><th>vs CMP</th></tr></thead><tbody>`;
+  relMethods.forEach(m => {
+    if (m.iv == null) { relHtml += `<tr><td>${m.name}</td><td>${m.mult}</td><td>—</td><td>—</td></tr>`; return; }
+    const up = ((m.iv/cmp-1)*100).toFixed(1);
+    const col = parseFloat(up) > 15 ? 'green' : parseFloat(up) < -15 ? 'red' : 'amber';
+    relHtml += `<tr><td>${m.name}</td><td>${m.mult}</td><td>${fmtS(Math.round(m.iv))}</td><td class="${col}">${up}%</td></tr>`;
+  });
+  relHtml += '</tbody></table>';
+  document.getElementById('rel-out').innerHTML = relHtml;
+
+  // Sensitivity heatmaps
+  const baseW = v('wacc'), baseTG = v('tgr'), baseEM = v('ebitm'), baseG1 = v('g1');
+  const waccs = [baseW-2, baseW-1, baseW, baseW+1, baseW+2];
+  const tgrs  = [baseTG-0.5, baseTG, baseTG+0.5, baseTG+1, baseTG+1.5];
+  const ems   = [baseEM-8, baseEM-4, baseEM, baseEM+4, baseEM+8];
+  const g1s   = [baseG1-4, baseG1-2, baseG1, baseG1+2, baseG1+4];
+  buildHeat('heat1-tbl', waccs, tgrs, (w,t) => heatCell(w,t), 'WACC', 'TGR');
+  buildHeat('heat2-tbl', ems, g1s, (em,g) => heat2Cell(em,g), 'EBIT%', 'Growth%');
+
+  // Football field
+  const ffRanges = [
+    { label: 'DCF', lo: Math.min(bear.ivps, base.ivps)*0.93, hi: Math.max(bull.ivps, base.ivps)*1.07 },
+    { label: 'P/E',  lo: peIV*0.85, hi: peIV*1.15 },
+    { label: 'P/B',  lo: pbIV*0.85, hi: pbIV*1.15 },
+    { label: 'EV/EBITDA', lo: evIV>0?evIV*0.85:cmp*0.7, hi: evIV>0?evIV*1.15:cmp*1.3 },
+    { label: 'P/S',  lo: psIV*0.85, hi: psIV*1.15 }
+  ];
+  renderFF(ffRanges);
+}
+
+calcAll();
+</script>
+</body>
+</html>
